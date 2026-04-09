@@ -1,0 +1,36 @@
+name: Codespace Keep-Alive
+
+# Pings the Workday MCP server health endpoint every 5 minutes to prevent
+# the GitHub Codespace from sleeping during the offsite demo.
+# Enable/disable by going to Actions → Keep-Alive → Enable/Disable workflow.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # every 5 minutes (UTC)
+  workflow_dispatch:          # manual trigger from Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Ping Codespace health endpoint
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://miniature-goldfish-5rp545gv4j5c4vpv-3000.app.github.dev/health" \
+            --max-time 10 \
+            --retry 2 \
+            --retry-delay 3 \
+            || echo "000")
+
+          echo "Health check status: $STATUS"
+
+          if [ "$STATUS" = "200" ]; then
+            echo "✅ Codespace is alive"
+          elif [ "$STATUS" = "000" ]; then
+            echo "⚠️  Codespace unreachable (connection timeout) — it may have stopped"
+            echo "   To restart: open the Codespace and run: npm run reload"
+          else
+            echo "⚠️  Unexpected status $STATUS — Codespace may be starting up"
+          fi
