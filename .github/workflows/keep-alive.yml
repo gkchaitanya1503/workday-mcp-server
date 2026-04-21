@@ -1,7 +1,12 @@
 name: Codespace Keep-Alive
 
 # Pings the Workday MCP server health endpoint every 5 minutes to prevent
-# the GitHub Codespace from sleeping during the offsite demo.
+# the GitHub Codespace from sleeping during active use.
+#
+# Setup: add a repository variable CODESPACE_HEALTH_URL pointing to your
+# Codespace health endpoint, e.g.
+#   https://my-codespace-4000.app.github.dev/health
+#
 # Enable/disable by going to Actions → Keep-Alive → Enable/Disable workflow.
 
 on:
@@ -15,10 +20,23 @@ jobs:
     timeout-minutes: 2
 
     steps:
-      - name: Ping Codespace health endpoint
+      - name: Check health URL is configured
+        env:
+          URL: ${{ vars.CODESPACE_HEALTH_URL }}
         run: |
+          if [ -z "$URL" ]; then
+            echo "::warning::CODESPACE_HEALTH_URL repository variable is not set — skipping ping."
+            echo "   Configure under: Settings → Secrets and variables → Actions → Variables"
+            exit 0
+          fi
+
+      - name: Ping Codespace health endpoint
+        env:
+          URL: ${{ vars.CODESPACE_HEALTH_URL }}
+        run: |
+          [ -z "$URL" ] && exit 0
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "https://miniature-goldfish-5rp545gv4j5c4vpv-3000.app.github.dev/health" \
+            "$URL" \
             --max-time 10 \
             --retry 2 \
             --retry-delay 3 \

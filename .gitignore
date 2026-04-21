@@ -4,3 +4,5 @@ node_modules/
 logs/
 .DS_Store
 sessions.json
+*.bak
+dist/
